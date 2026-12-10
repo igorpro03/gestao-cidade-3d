@@ -1,0 +1,1258 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Gestão Cidade 3D Online</title>
+    <style>
+      :root{
+        --bg:#edf1f5; --surface:#ffffff; --surface2:#f6f8fa; --ink:#182230; --muted:#5d6d7e;
+        --line:#d7dfe7; --teal:#0d7a6f; --teal-dark:#095e55; --amber:#f0a202; --amber-soft:#fdf0d3;
+        --red:#c0392b; --red-soft:#fbe7e3; --green:#1e7d46; --green-soft:#e2f2e7;
+        --orange:#b95e04; --orange-soft:#fdeeda; --blue:#2563eb; --blue-soft:#e3ecfd;
+        --shadow:0 1px 3px rgba(16,30,45,.08),0 4px 14px rgba(16,30,45,.05);
+        --radius:14px;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#0c1219; --surface:#151e29; --surface2:#1b2735; --ink:#e9eff5; --muted:#93a5b6;
+          --line:#2a3949; --teal:#2bb3a3; --teal-dark:#2bb3a3; --amber:#f5b52e; --amber-soft:#3a2f10;
+          --red:#ff8a7a; --red-soft:#3d1f1a; --green:#5fce8d; --green-soft:#173325;
+          --orange:#f2a65a; --orange-soft:#38260f; --blue:#7aa7ff; --blue-soft:#1d2c4d;
+          --shadow:0 1px 3px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.3);
+        }
+      }
+      *{ box-sizing:border-box; }
+      html{ -webkit-text-size-adjust:100%; }
+      body{
+        margin:0; background:var(--bg); color:var(--ink);
+        font-family:"Manrope","Segoe UI",system-ui,-apple-system,sans-serif;
+        font-size:16px; line-height:1.45;
+        padding-bottom:calc(86px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){ min-height:2.25rem; }
+      h1,h2,h3{ margin:0; line-height:1.2; }
+      p{ margin:0; }
+      .wrap{ max-width:1060px; margin:0 auto; padding:14px 14px 30px; }
+
+      /* ---------- util bar ---------- */
+      .utilbar{ display:flex; align-items:center; gap:10px; justify-content:flex-end; padding:10px 14px 0; max-width:1060px; margin:0 auto; }
+      .conn{ display:inline-flex; align-items:center; gap:7px; font-size:.82rem; color:var(--muted); font-weight:600; }
+      .conn .dot{ width:9px; height:9px; border-radius:50%; background:var(--amber); flex:none; }
+      .conn.ok .dot{ background:var(--green); }
+      .conn.err .dot{ background:var(--red); }
+      .btn{
+        appearance:none; border:1px solid var(--line); background:var(--surface); color:var(--ink);
+        font:inherit; font-weight:700; font-size:.92rem; border-radius:10px; padding:8px 14px;
+        cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:2.5rem;
+      }
+      .btn:active{ transform:translateY(1px); }
+      .btn.primary{ background:var(--teal); border-color:var(--teal); color:#fff; }
+      @media (prefers-color-scheme: dark){ .btn.primary{ color:#06231f; } }
+      .btn.amber{ background:var(--amber); border-color:var(--amber); color:#33230a; }
+      .btn.danger{ color:var(--red); border-color:var(--line); }
+      .btn.small{ min-height:2.25rem; padding:5px 11px; font-size:.85rem; border-radius:8px; }
+      .btn.ghost{ background:transparent; }
+      .btn.block{ width:100%; }
+      .btn[disabled]{ opacity:.55; cursor:wait; }
+
+      /* ---------- login ---------- */
+      #loginView{ min-height:78vh; display:flex; align-items:center; justify-content:center; padding:20px 14px; }
+      .login-card{ background:var(--surface); border:1px solid var(--line); border-radius:20px; box-shadow:var(--shadow); padding:28px 24px; width:100%; max-width:400px; }
+      .login-card .mark{ width:52px; height:52px; border-radius:14px; background:var(--amber); display:flex; align-items:center; justify-content:center; margin-bottom:14px; }
+      .login-card h1{ font-size:1.45rem; font-weight:800; letter-spacing:-.02em; }
+      .login-card .sub{ color:var(--muted); margin:6px 0 20px; font-size:.95rem; }
+      .login-err{ display:none; background:var(--red-soft); color:var(--red); border-radius:10px; padding:9px 12px; font-size:.9rem; font-weight:600; margin-bottom:12px; }
+      .login-err.show{ display:block; }
+
+      /* ---------- forms ---------- */
+      label.f{ display:block; font-size:.83rem; font-weight:700; color:var(--muted); margin:0 0 5px; }
+      .input, select.input, textarea.input{
+        width:100%; font:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--line);
+        border-radius:10px; padding:9px 11px; min-height:2.6rem;
+      }
+      textarea.input{ min-height:4.2rem; resize:vertical; }
+      .input:focus{ outline:2px solid var(--teal); outline-offset:0; border-color:var(--teal); }
+      .grid{ display:grid; gap:12px; }
+      .grid.c2{ grid-template-columns:1fr 1fr; }
+      .grid.c3{ grid-template-columns:repeat(3,1fr); }
+      @media (max-width:640px){ .grid.c2,.grid.c3{ grid-template-columns:1fr 1fr; } .grid.c2 .wide{ grid-column:1/-1; } }
+      @media (max-width:430px){ .grid.c2,.grid.c3{ grid-template-columns:1fr; } }
+      .form-actions{ display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+      .form-actions .btn{ flex:1 1 auto; }
+
+      /* ---------- sections / cards ---------- */
+      section.tab{ display:none; }
+      section.tab.active{ display:block; }
+      .sec-head{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin:8px 0 14px; flex-wrap:wrap; }
+      .sec-head h2{ font-size:1.35rem; font-weight:800; letter-spacing:-.02em; }
+      .sec-head .hint{ color:var(--muted); font-size:.9rem; }
+      .card{ background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px; margin-bottom:14px; }
+      .card h3{ font-size:1.02rem; font-weight:800; margin-bottom:10px; }
+      .card .sub{ color:var(--muted); font-size:.88rem; }
+
+      .kpis{ display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:14px; }
+      @media (max-width:820px){ .kpis{ grid-template-columns:1fr 1fr; } }
+      .kpi{ background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:14px 15px; }
+      .kpi .lbl{ font-size:.78rem; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+      .kpi .val{ font-size:1.5rem; font-weight:800; letter-spacing:-.02em; margin-top:3px; font-variant-numeric:tabular-nums; }
+      .kpi .note{ font-size:.82rem; color:var(--muted); margin-top:2px; }
+      .kpi.good .val{ color:var(--green); }
+      .kpi.warn .val{ color:var(--orange); }
+
+      /* capacity banner */
+      .capacity{ border-radius:var(--radius); padding:18px; margin-bottom:14px; border:1px solid var(--line); background:var(--surface); box-shadow:var(--shadow); }
+      .capacity .big{ font-size:1.3rem; font-weight:800; letter-spacing:-.01em; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+      .capacity .rows{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:14px; }
+      @media (max-width:640px){ .capacity .rows{ grid-template-columns:1fr; } }
+      .capacity .cell{ background:var(--surface2); border-radius:10px; padding:11px 13px; }
+      .capacity .cell .lbl{ font-size:.78rem; font-weight:800; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+      .capacity .cell .v{ font-size:1.15rem; font-weight:800; margin-top:2px; font-variant-numeric:tabular-nums; }
+      .light{ width:14px; height:14px; border-radius:50%; flex:none; }
+      .light.g{ background:var(--green); } .light.y{ background:var(--amber); } .light.r{ background:var(--red); }
+
+      /* item cards */
+      .item{ background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:14px 16px; margin-bottom:11px; }
+      .item .top{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+      .item .title{ font-weight:800; font-size:1.03rem; }
+      .item .who{ color:var(--muted); font-size:.9rem; }
+      .item .price{ font-weight:800; font-size:1.08rem; white-space:nowrap; font-variant-numeric:tabular-nums; }
+      .meta{ display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:8px; font-size:.88rem; color:var(--muted); }
+      .meta b{ color:var(--ink); font-weight:700; }
+      .item .actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+      .item .actions .btn{ flex:0 1 auto; }
+      .item select.mini, .item .mini{
+        font:inherit; font-size:.85rem; font-weight:700; border:1px solid var(--line); border-radius:8px;
+        background:var(--surface2); color:var(--ink); padding:5px 8px; min-height:2.25rem;
+      }
+      .badge{ display:inline-flex; align-items:center; gap:5px; font-size:.76rem; font-weight:800; padding:3px 9px; border-radius:999px; white-space:nowrap; }
+      .badge.p-urgente{ background:var(--red-soft); color:var(--red); }
+      .badge.p-alta{ background:var(--orange-soft); color:var(--orange); }
+      .badge.p-normal{ background:var(--blue-soft); color:var(--blue); }
+      .badge.p-baixa{ background:var(--surface2); color:var(--muted); border:1px solid var(--line); }
+      .badge.pago{ background:var(--green-soft); color:var(--green); }
+      .badge.apagar{ background:var(--amber-soft); color:var(--orange); }
+      .badge.risk{ background:var(--red-soft); color:var(--red); }
+      .badge.done{ background:var(--surface2); color:var(--muted); border:1px solid var(--line); }
+      .item.is-done{ opacity:.72; }
+      .obs{ margin-top:8px; font-size:.88rem; color:var(--muted); background:var(--surface2); border-radius:8px; padding:8px 10px; }
+
+      .empty{ text-align:center; color:var(--muted); padding:26px 16px; background:var(--surface); border:1px dashed var(--line); border-radius:var(--radius); }
+      .empty b{ color:var(--ink); display:block; font-size:1rem; margin-bottom:4px; }
+
+      .banner{ border-radius:12px; padding:12px 14px; font-size:.92rem; font-weight:600; margin-bottom:14px; display:none; }
+      .banner.show{ display:block; }
+      .banner.err{ background:var(--red-soft); color:var(--red); }
+      .banner.info{ background:var(--blue-soft); color:var(--blue); }
+      .banner button{ margin-left:8px; }
+
+      .total-row{ display:flex; justify-content:space-between; align-items:center; font-weight:800; font-size:1.02rem; padding:4px 2px 12px; }
+      .total-row span:last-child{ font-variant-numeric:tabular-nums; }
+
+      .sim-result{ margin-top:12px; border-radius:10px; padding:12px 14px; font-weight:700; display:none; }
+      .sim-result.show{ display:block; }
+      .sim-result.ok{ background:var(--green-soft); color:var(--green); }
+      .sim-result.no{ background:var(--red-soft); color:var(--red); }
+
+      .stockbar{ height:10px; border-radius:99px; background:var(--surface2); overflow:hidden; margin-top:8px; border:1px solid var(--line); }
+      .stockbar i{ display:block; height:100%; background:var(--teal); }
+
+      pre.sql{ background:var(--surface2); border:1px solid var(--line); border-radius:10px; padding:12px; font-size:.78rem; overflow-x:auto; white-space:pre-wrap; word-break:break-word; }
+      .toast{ position:fixed; left:50%; transform:translateX(-50%); bottom:calc(96px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); background:var(--ink); color:var(--bg); padding:11px 18px; border-radius:999px; font-weight:700; font-size:.92rem; box-shadow:var(--shadow); opacity:0; pointer-events:none; transition:opacity .25s; z-index:60; max-width:92vw; text-align:center; }
+      .toast.show{ opacity:1; }
+
+      /* ---------- bottom nav ---------- */
+      nav.bottom{
+        position:fixed; left:0; right:0; bottom:0; z-index:50; background:var(--surface);
+        border-top:1px solid var(--line); display:flex;
+        padding-bottom:max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      nav.bottom button{
+        flex:1 1 0; appearance:none; border:0; background:transparent; color:var(--muted); cursor:pointer;
+        font:inherit; font-size:.64rem; font-weight:700; padding:8px 2px 7px; display:flex; flex-direction:column;
+        align-items:center; gap:3px; min-height:3.4rem;
+      }
+      nav.bottom button svg{ width:21px; height:21px; }
+      nav.bottom button.active{ color:var(--teal); }
+      nav.bottom button .dotn{ position:relative; }
+      .loading{ text-align:center; color:var(--muted); padding:44px 0; font-weight:600; }
+      .hidden{ display:none !important; }
+      .row-between{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+      .mt{ margin-top:12px; } .mb{ margin-bottom:12px; }
+      a.link{ color:var(--teal); font-weight:700; }
+    </style>
+  </head>
+  <body>
+
+    <!-- ================= LOGIN ================= -->
+    <div id="loginView">
+      <form class="login-card" id="loginForm" autocomplete="off">
+        <div class="mark" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#33230a" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2.5 21 7.5v9l-9 5-9-5v-9l9-5Z"/><path d="M12 12 21 7.5M12 12v9.5M12 12 3 7.5"/></svg>
+        </div>
+        <h1>Gestão Cidade 3D</h1>
+        <p class="sub">Pedidos, vendas, filamento e lucro da loja — para o Igor e a Lorena editarem juntos, de qualquer celular.</p>
+        <div class="login-err" id="loginErr">Usuário ou senha não conferem. Tenta de novo.</div>
+        <div class="grid">
+          <div>
+            <label class="f" for="loginUser">Usuário</label>
+            <input class="input" id="loginUser" type="text" autocapitalize="none" autocomplete="username" placeholder="cidade3d" />
+          </div>
+          <div>
+            <label class="f" for="loginPass">Senha</label>
+            <input class="input" id="loginPass" type="password" autocomplete="current-password" placeholder="••••••••" />
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn primary block" type="submit" id="loginBtn">Entrar</button>
+        </div>
+        <p class="sub" style="margin:14px 0 0">Primeiro acesso: usuário <b>cidade3d</b> e senha <b>cidade3d</b>. Troquem a senha em Ajustes.</p>
+      </form>
+    </div>
+
+    <!-- ================= APP ================= -->
+    <div id="appView" class="hidden">
+      <div class="utilbar">
+        <span class="conn" id="connStatus"><span class="dot"></span><span id="connText">Conectando ao banco…</span></span>
+        <button class="btn small ghost" id="refreshBtn" type="button">Atualizar</button>
+        <button class="btn small ghost" id="logoutBtn" type="button">Sair</button>
+      </div>
+
+      <main class="wrap">
+        <div class="banner err" id="globalErr"></div>
+
+        <!-- ========== INÍCIO ========== -->
+        <section class="tab active" id="tab-inicio">
+          <div class="sec-head"><h2>Início</h2><span class="hint" id="todayLabel"></span></div>
+
+          <div class="capacity" id="capacityCard">
+            <div class="big"><span class="light y" id="capLight"></span><span id="capTitle">Calculando a fila…</span></div>
+            <p class="sub mt" id="capText" style="color:var(--muted)"></p>
+            <div class="rows">
+              <div class="cell"><div class="lbl">Horas na fila</div><div class="v" id="capHours">—</div></div>
+              <div class="cell"><div class="lbl">Fila anda até</div><div class="v" id="capUntil">—</div></div>
+              <div class="cell"><div class="lbl">Pedidos ativos</div><div class="v" id="capCount">—</div></div>
+            </div>
+          </div>
+
+          <div class="kpis">
+            <div class="kpi"><div class="lbl">Faturamento</div><div class="val" id="kFat">—</div><div class="note">Pedidos + vendas avulsas</div></div>
+            <div class="kpi good"><div class="lbl">Já recebido</div><div class="val" id="kRec">—</div><div class="note" id="kRecNote">—</div></div>
+            <div class="kpi warn"><div class="lbl">A receber</div><div class="val" id="kArec">—</div><div class="note" id="kArecNote">—</div></div>
+            <div class="kpi"><div class="lbl">Lucro estimado</div><div class="val" id="kLucro">—</div><div class="note" id="kLucroNote">Recebido − compras − custo de impressão</div></div>
+          </div>
+
+          <div class="card">
+            <h3>Resumo do dinheiro</h3>
+            <div class="meta" style="font-size:.95rem">
+              <span>Receita bruta: <b id="rBruta">—</b></span>
+              <span>Compras (saídas): <b id="rCompras">—</b></span>
+              <span>Custo de impressão dos pedidos: <b id="rCustoImp">—</b></span>
+              <span>Receita líquida (recebido − compras): <b id="rLiquida">—</b></span>
+            </div>
+            <p class="sub mt">Custo de impressão usa as taxas da planilha: depreciação R$ 0,89/h + energia R$ 0,08/h + manutenção R$ 0,45/h = <b>R$ 1,42 por hora</b> impressa, sobre o tempo de cada pedido.</p>
+          </div>
+
+          <div class="card">
+            <h3>Próximas entregas</h3>
+            <div id="nextDeliveries"></div>
+          </div>
+
+          <div class="card">
+            <h3>A receber — próximos vencimentos</h3>
+            <div id="nextReceivables"></div>
+          </div>
+        </section>
+
+        <!-- ========== PEDIDOS ========== -->
+        <section class="tab" id="tab-pedidos">
+          <div class="sec-head"><h2>Pedidos</h2><span class="hint">Prioridade e tempo de impressão dizem se cabe mais pedido na fila.</span></div>
+
+          <div class="card">
+            <h3 id="orderFormTitle">Novo pedido</h3>
+            <form id="orderForm" autocomplete="off">
+              <input type="hidden" id="oId" />
+              <div class="grid c2">
+                <div><label class="f" for="oCliente">Cliente</label><input class="input" id="oCliente" placeholder="Ex.: Juliana" /></div>
+                <div><label class="f" for="oProduto">Produto *</label><input class="input" id="oProduto" required placeholder="Ex.: Boneco colecionável 15 cm" /></div>
+                <div><label class="f" for="oValor">Valor (R$)</label><input class="input" id="oValor" inputmode="decimal" placeholder="0,00" /></div>
+                <div><label class="f" for="oEntrega">Data de entrega</label><input class="input" id="oEntrega" type="date" /></div>
+                <div><label class="f" for="oPrioridade">Prioridade</label>
+                  <select class="input" id="oPrioridade"><option>Baixa</option><option selected>Normal</option><option>Alta</option><option>Urgente</option></select></div>
+                <div><label class="f" for="oTempo">Tempo de impressão (horas)</label><input class="input" id="oTempo" inputmode="decimal" placeholder="Ex.: 3,5" /></div>
+                <div><label class="f" for="oStatus">Status</label>
+                  <select class="input" id="oStatus"><option>Na fila</option><option>Imprimindo</option><option>Pronto</option><option>Entregue</option><option>Cancelado</option></select></div>
+                <div><label class="f" for="oForma">Forma de pagamento</label>
+                  <select class="input" id="oForma"><option value="">—</option><option>Pix</option><option>Dinheiro</option><option>Cartão de crédito</option><option>Cartão de débito</option><option>Transferência</option><option>Outro</option></select></div>
+                <div><label class="f" for="oDataRec">Data a receber / recebido</label><input class="input" id="oDataRec" type="date" /></div>
+                <div style="display:flex;align-items:flex-end;padding-bottom:4px">
+                  <label style="display:flex;gap:9px;align-items:center;font-weight:700;min-height:2.6rem;cursor:pointer"><input type="checkbox" id="oPago" style="width:20px;height:20px" /> Já recebemos o pagamento</label>
+                </div>
+                <div class="wide" style="grid-column:1/-1"><label class="f" for="oObs">Observação</label><input class="input" id="oObs" placeholder="Ex.: cor bege, entregar na sexta…" /></div>
+              </div>
+              <div class="form-actions">
+                <button class="btn primary" type="submit" id="orderSaveBtn">Adicionar pedido</button>
+                <button class="btn ghost hidden" type="button" id="orderCancelEdit">Cancelar edição</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3>Cabe mais um pedido?</h3>
+            <p class="sub">Testa um pedido novo contra a fila atual e o prazo que o cliente quer.</p>
+            <div class="grid c2 mt">
+              <div><label class="f" for="simHoras">Tempo do pedido novo (horas)</label><input class="input" id="simHoras" inputmode="decimal" placeholder="Ex.: 4" /></div>
+              <div><label class="f" for="simData">Precisa entregar até</label><input class="input" id="simData" type="date" /></div>
+            </div>
+            <div class="form-actions"><button class="btn amber" type="button" id="simBtn">Ver se cabe</button></div>
+            <div class="sim-result" id="simResult"></div>
+          </div>
+
+          <div id="ordersList"><div class="loading">Carregando pedidos…</div></div>
+        </section>
+
+        <!-- ========== VENDAS ========== -->
+        <section class="tab" id="tab-vendas">
+          <div class="sec-head"><h2>Vendas</h2><span class="hint">Vendas avulsas, fora da fila de pedidos (pronta-entrega, feira, balcão…).</span></div>
+          <div class="card">
+            <h3 id="saleFormTitle">Nova venda</h3>
+            <form id="saleForm" autocomplete="off">
+              <input type="hidden" id="sId" />
+              <div class="grid c2">
+                <div><label class="f" for="sDesc">O que foi vendido *</label><input class="input" id="sDesc" required placeholder="Ex.: Chaveiro cachorrinho" /></div>
+                <div><label class="f" for="sCliente">Cliente</label><input class="input" id="sCliente" placeholder="Ex.: Thaís" /></div>
+                <div><label class="f" for="sValor">Valor (R$)</label><input class="input" id="sValor" inputmode="decimal" placeholder="0,00" /></div>
+                <div><label class="f" for="sForma">Forma de pagamento</label>
+                  <select class="input" id="sForma"><option value="">—</option><option>Pix</option><option>Dinheiro</option><option>Cartão de crédito</option><option>Cartão de débito</option><option>Transferência</option><option>Outro</option></select></div>
+                <div><label class="f" for="sDataRec">Data a receber / recebido</label><input class="input" id="sDataRec" type="date" /></div>
+                <div style="display:flex;align-items:flex-end;padding-bottom:4px">
+                  <label style="display:flex;gap:9px;align-items:center;font-weight:700;min-height:2.6rem;cursor:pointer"><input type="checkbox" id="sRecebido" style="width:20px;height:20px" /> Já recebemos</label>
+                </div>
+              </div>
+              <div class="form-actions">
+                <button class="btn primary" type="submit" id="saleSaveBtn">Adicionar venda</button>
+                <button class="btn ghost hidden" type="button" id="saleCancelEdit">Cancelar edição</button>
+              </div>
+            </form>
+          </div>
+          <div class="total-row"><span>Total em vendas avulsas</span><span id="salesTotal">—</span></div>
+          <div id="salesList"><div class="loading">Carregando vendas…</div></div>
+        </section>
+
+        <!-- ========== COMPRAS ========== -->
+        <section class="tab" id="tab-compras">
+          <div class="sec-head"><h2>Compras</h2><span class="hint">Tudo que a loja gasta: filamento, máquina, insumos, embalagem.</span></div>
+          <div class="card">
+            <h3 id="purchaseFormTitle">Nova compra</h3>
+            <form id="purchaseForm" autocomplete="off">
+              <input type="hidden" id="pId" />
+              <div class="grid c2">
+                <div><label class="f" for="pDesc">Descrição *</label><input class="input" id="pDesc" required placeholder="Ex.: Filamento PLA branco 1 kg" /></div>
+                <div><label class="f" for="pCat">Categoria</label>
+                  <select class="input" id="pCat"><option>Filamento</option><option>Máquina</option><option>Insumos</option><option>Embalagem</option><option>Outros</option></select></div>
+                <div><label class="f" for="pValor">Valor (R$)</label><input class="input" id="pValor" inputmode="decimal" placeholder="0,00" /></div>
+                <div><label class="f" for="pData">Data</label><input class="input" id="pData" type="date" /></div>
+              </div>
+              <div class="form-actions">
+                <button class="btn primary" type="submit" id="purchaseSaveBtn">Adicionar compra</button>
+                <button class="btn ghost hidden" type="button" id="purchaseCancelEdit">Cancelar edição</button>
+              </div>
+            </form>
+          </div>
+          <div class="total-row"><span>Total em compras</span><span id="purchasesTotal">—</span></div>
+          <div id="purchasesList"><div class="loading">Carregando compras…</div></div>
+        </section>
+
+        <!-- ========== FILAMENTO ========== -->
+        <section class="tab" id="tab-filamento">
+          <div class="sec-head"><h2>Filamento</h2><span class="hint">Estoque por cor e registro de uso, para saber quanto material ainda têm.</span></div>
+
+          <div class="kpis" style="grid-template-columns:1fr 1fr">
+            <div class="kpi"><div class="lbl">Em estoque</div><div class="val" id="fStockTotal">—</div><div class="note" id="fStockNote">—</div></div>
+            <div class="kpi"><div class="lbl">Já usado (registrado)</div><div class="val" id="fUsedTotal">—</div><div class="note">Soma dos registros de uso</div></div>
+          </div>
+
+          <div class="card">
+            <h3>Estoque por cor</h3>
+            <div id="stockList"><div class="loading">Carregando estoque…</div></div>
+            <form id="stockForm" autocomplete="off" class="mt">
+              <div class="grid c3">
+                <div><label class="f" for="fCor">Cor / material *</label><input class="input" id="fCor" required placeholder="Ex.: Branco" /></div>
+                <div><label class="f" for="fGramas">Quantidade (g)</label><input class="input" id="fGramas" inputmode="decimal" placeholder="Ex.: 1000" /></div>
+                <div><label class="f" for="fCusto">Custo por grama (R$)</label><input class="input" id="fCusto" inputmode="decimal" placeholder="Ex.: 0,092" /></div>
+              </div>
+              <div class="form-actions"><button class="btn primary" type="submit">Adicionar ao estoque</button></div>
+              <p class="sub mt">Se a cor já existir, a quantidade é somada ao saldo dela.</p>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3>Registrar uso</h3>
+            <form id="usageForm" autocomplete="off">
+              <div class="grid c3">
+                <div><label class="f" for="uCor">Cor / material *</label><select class="input" id="uCor"></select></div>
+                <div><label class="f" for="uGramas">Gramas usadas *</label><input class="input" id="uGramas" required inputmode="decimal" placeholder="Ex.: 120" /></div>
+                <div><label class="f" for="uPedido">Para qual pedido</label><input class="input" id="uPedido" placeholder="Ex.: Banguela da Thaís" /></div>
+              </div>
+              <div class="form-actions"><button class="btn primary" type="submit">Registrar uso e baixar do estoque</button></div>
+            </form>
+            <h3 class="mt" style="margin-top:20px">Últimos usos</h3>
+            <div id="usageList"></div>
+          </div>
+        </section>
+
+        <!-- ========== ORÇAMENTO ========== -->
+        <section class="tab" id="tab-orcamento">
+          <div class="sec-head"><h2>Realizar Orçamento</h2><span class="hint">Pedidos avulsos para orçar em casa, com calma: anotem quem pediu e depois completem horas, material e valor.</span></div>
+          <div class="banner info" id="budgetsWarn"></div>
+          <div class="card">
+            <h3 id="budgetFormTitle">Novo item para orçar</h3>
+            <form id="budgetForm" autocomplete="off">
+              <input type="hidden" id="bId" />
+              <div class="grid c2">
+                <div><label class="f" for="bItem">O que precisa orçar *</label><input class="input" id="bItem" required placeholder="Ex.: Boneco do cachorro da vizinha, 15 cm" /></div>
+                <div><label class="f" for="bCliente">Quem pediu *</label><input class="input" id="bCliente" required placeholder="Ex.: Dona Maria (WhatsApp)" /></div>
+                <div><label class="f" for="bHoras">Horas de impressão</label><input class="input" id="bHoras" inputmode="decimal" placeholder="Ex.: 4,5" /></div>
+                <div><label class="f" for="bMaterial">Material</label><input class="input" id="bMaterial" list="materialList" placeholder="Ex.: Branco" /><datalist id="materialList"></datalist></div>
+                <div><label class="f" for="bQtd">Quantidade de material (g)</label><input class="input" id="bQtd" inputmode="decimal" placeholder="Ex.: 180" /></div>
+                <div><label class="f" for="bValor">Valor final (R$)</label><input class="input" id="bValor" inputmode="decimal" placeholder="0,00" /></div>
+                <div><label class="f" for="bStatus">Situação</label>
+                  <select class="input" id="bStatus"><option>A orçar</option><option>Orçado</option><option>Enviado ao cliente</option><option>Aprovado</option><option>Recusado</option></select></div>
+                <div style="display:flex;align-items:flex-end"><button class="btn ghost" type="button" id="bCalcBtn" style="width:100%">Calcular valor sugerido</button></div>
+              </div>
+              <p class="sub mt" id="bCalcNote">A sugestão usa as taxas da planilha (R$ 1,42/h de máquina) + custo do material pela cor do estoque, com a margem de vocês: preço = custo ÷ 0,55 (margem 40% + taxa de 5%).</p>
+              <div class="form-actions">
+                <button class="btn primary" type="submit" id="budgetSaveBtn">Adicionar para orçar</button>
+                <button class="btn ghost hidden" type="button" id="budgetCancelEdit">Cancelar edição</button>
+              </div>
+            </form>
+          </div>
+          <div id="budgetsList"><div class="loading">Carregando orçamentos…</div></div>
+        </section>
+
+        <!-- ========== AJUSTES ========== -->
+        <section class="tab" id="tab-ajustes">
+          <div class="sec-head"><h2>Ajustes</h2></div>
+
+          <div class="card">
+            <h3>Capacidade da impressora</h3>
+            <p class="sub">Quantas horas por dia, em média, a impressora roda. É isso que define até quando a fila anda e se cabe pedido novo.</p>
+            <div class="grid c2 mt">
+              <div><label class="f" for="setHours">Horas de impressão por dia</label><input class="input" id="setHours" inputmode="decimal" /></div>
+              <div style="display:flex;align-items:flex-end"><button class="btn primary" type="button" id="saveHoursBtn" style="width:100%">Salvar capacidade</button></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Trocar a senha do app</h3>
+            <p class="sub">Vale para você e para a Lorena: quem entrar depois usa a senha nova.</p>
+            <div class="grid c2 mt">
+              <div><label class="f" for="setPass">Nova senha</label><input class="input" id="setPass" type="password" autocomplete="new-password" /></div>
+              <div style="display:flex;align-items:flex-end"><button class="btn primary" type="button" id="savePassBtn" style="width:100%">Salvar nova senha</button></div>
+            </div>
+            <p class="sub mt" id="passNote"></p>
+          </div>
+
+          <div class="card">
+            <h3>Banco de dados (Supabase)</h3>
+            <p class="sub">Os dados ficam no projeto Supabase da Cidade 3D e são os mesmos para quem abrir o app logado. Se a aba Orçamento avisar que a tabela não existe, roda este SQL uma vez no Supabase (menu SQL Editor → New query → cola → Run):</p>
+            <pre class="sql" id="sqlBox"></pre>
+            <div class="form-actions"><button class="btn" type="button" id="copySqlBtn">Copiar SQL</button></div>
+          </div>
+        </section>
+      </main>
+
+      <nav class="bottom" id="bottomNav">
+        <button type="button" data-tab="inicio" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8"/><path d="M5.5 9.5V21h13V9.5"/></svg>Início</button>
+        <button type="button" data-tab="pedidos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6"/></svg>Pedidos</button>
+        <button type="button" data-tab="vendas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M3 4h2l2.4 11h10.4l2-8H7"/></svg>Vendas</button>
+        <button type="button" data-tab="compras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 12H6.2L5 8Z"/><path d="M8.5 10V6.5a3.5 3.5 0 0 1 7 0V10"/></svg>Compras</button>
+        <button type="button" data-tab="filamento"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.6"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3"/></svg>Filamento</button>
+        <button type="button" data-tab="orcamento"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 8h6M9 12h.01M12 12h.01M15 12h.01M9 15.5h.01M12 15.5h.01M15 15.5h.01"/></svg>Orçamento</button>
+        <button type="button" data-tab="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.14-1.4l2-1.55-2-3.46-2.36.95a7 7 0 0 0-2.42-1.4L13.7 2.6h-3.4l-.38 2.54a7 7 0 0 0-2.42 1.4l-2.36-.95-2 3.46 2 1.55a7 7 0 0 0 0 2.8l-2 1.55 2 3.46 2.36-.95a7 7 0 0 0 2.42 1.4l.38 2.54h3.4l.38-2.54a7 7 0 0 0 2.42-1.4l2.36.95 2-3.46-2-1.55c.09-.46.14-.93.14-1.4Z"/></svg>Ajustes</button>
+      </nav>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+    "use strict";
+    /* ============ Conexão Supabase (projeto Cidade 3D) ============ */
+    var SB_URL = "https://xgileyeuhfcvbwnbdxkq.supabase.co";
+    var SB_KEY = "sb_publishable_HtdV4GZR5PP9WqX4rlXiPA_Ym671Q_x";
+    var HOURLY_COST = 0.89 + 0.08 + 0.45; /* depreciação + energia + manutenção = R$ 1,42/h */
+    var APP_USER = "cidade3d";
+    var DEFAULT_PASS = "cidade3d";
+
+    var state = {
+      orders: [], sales: [], purchases: [], stock: [], usage: [], budgets: [],
+      budgetsOK: true, settingsOK: true,
+      password: DEFAULT_PASS, hoursPerDay: 10,
+      loaded: false
+    };
+
+    /* ============ helpers ============ */
+    function $(id){ return document.getElementById(id); }
+    function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+    function num(v){
+      if (v == null || v === "") return null;
+      var s = String(v).trim().replace(/\s/g, "");
+      if (s.indexOf(",") >= 0) s = s.replace(/\./g, "").replace(",", ".");
+      var n = parseFloat(s);
+      return isNaN(n) ? null : n;
+    }
+    function money(v){
+      var n = Number(v) || 0;
+      return n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+    function fmtG(g){
+      var n = Number(g) || 0;
+      if (Math.abs(n) >= 1000) return (n/1000).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " kg";
+      return n.toLocaleString("pt-BR", { maximumFractionDigits: 0 }) + " g";
+    }
+    function fmtH(h){
+      var n = Number(h) || 0;
+      return n.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " h";
+    }
+    function todaySP(){
+      var parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+      var o = {}; parts.forEach(function(p){ o[p.type] = p.value; });
+      return o.year + "-" + o.month + "-" + o.day;
+    }
+    function fmtDate(iso){
+      if (!iso) return "—";
+      var p = String(iso).slice(0, 10).split("-");
+      if (p.length !== 3) return esc(iso);
+      return p[2] + "/" + p[1] + "/" + p[0];
+    }
+    function daysBetween(a, b){ /* a,b = YYYY-MM-DD */
+      var da = new Date(a + "T12:00:00"), db = new Date(b + "T12:00:00");
+      return Math.round((db - da) / 86400000);
+    }
+    function addDays(iso, n){
+      var d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n);
+      var m = String(d.getMonth() + 1).padStart(2, "0"), dd = String(d.getDate()).padStart(2, "0");
+      return d.getFullYear() + "-" + m + "-" + dd;
+    }
+    var toastTimer = null;
+    function toast(msg){
+      var t = $("toast"); t.textContent = msg; t.classList.add("show");
+      clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2600);
+    }
+    function showErr(msg){
+      var b = $("globalErr");
+      if (!msg){ b.classList.remove("show"); b.innerHTML = ""; return; }
+      b.innerHTML = esc(msg) + ' <button class="btn small" type="button" onclick="reloadAll()">Tentar de novo</button>';
+      b.classList.add("show");
+    }
+
+    /* ============ Supabase REST ============ */
+    function api(table, opts){
+      opts = opts || {};
+      var url = SB_URL + "/rest/v1/" + table + (opts.query || "");
+      var headers = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" };
+      if (opts.prefer) headers["Prefer"] = opts.prefer;
+      return fetch(url, { method: opts.method || "GET", headers: headers, body: opts.body ? JSON.stringify(opts.body) : undefined })
+        .then(function(r){
+          if (!r.ok) return r.text().then(function(txt){ throw new Error(table + ": " + r.status + " " + txt.slice(0, 180)); });
+          return r.status === 204 ? null : r.json().catch(function(){ return null; });
+        });
+    }
+    function getAll(table, order){
+      return api(table, { query: "?select=*" + (order ? "&order=" + order : "") });
+    }
+    function insertRow(table, row){ return api(table, { method: "POST", body: row, prefer: "return=representation" }); }
+    function insertMany(table, rows){ return api(table, { method: "POST", body: rows, prefer: "return=representation" }); }
+    function updateRow(table, id, patch){ return api(table, { method: "PATCH", query: "?id=eq." + id, body: patch, prefer: "return=representation" }); }
+    function deleteRow(table, id){ return api(table, { method: "DELETE", query: "?id=eq." + id }); }
+
+    /* ============ dados iniciais (caderno + planilha) ============ */
+    var SEED_ORDERS = [
+      { numero: 1,  cliente: "",        produto: "Presépio",                        valor: 56.00, data_entrega: "2026-12-09", prioridade: "Normal", tempo_horas: null, status: "Na fila", pago: false, observacao: "Importado do caderno de papel" },
+      { numero: 2,  cliente: "Juliana", produto: "Grinch",                          valor: 24.90, data_entrega: "2026-12-11", prioridade: "Normal", tempo_horas: null, status: "Na fila", pago: false, observacao: "Importado do caderno de papel" },
+      { numero: 3,  cliente: "Thaís",   produto: "Banguela articulado",             valor: 48.99, data_entrega: "2026-12-14", prioridade: "Normal", tempo_horas: 3.53, status: "Na fila", pago: false, observacao: "Importado do caderno de papel" },
+      { numero: 4,  cliente: "Juliana", produto: "Snoopy",                          valor: 25.90, data_entrega: null,         prioridade: "Normal", tempo_horas: 2.57, status: "Na fila", pago: false, observacao: "Importado do caderno de papel" },
+      { numero: 5,  cliente: "Juliana", produto: "Charlie Brown",                   valor: 39.90, data_entrega: null,         prioridade: "Normal", tempo_horas: 3.92, status: "Na fila", pago: false, observacao: "Importado do caderno de papel" },
+      { numero: 6,  cliente: "Nicolas", produto: "Árvore de Natal",                 valor: 9.90,  data_entrega: null,         prioridade: "Normal", tempo_horas: null, status: "Na fila", pago: false, observacao: "Importado do caderno de papel" },
+      { numero: 7,  cliente: "",        produto: "Jesus articulado",                valor: null,  data_entrega: null,         prioridade: "Normal", tempo_horas: null, status: "Na fila", pago: false, observacao: "Importado do caderno de papel" },
+      { numero: 8,  cliente: "",        produto: "Nossa Senhora articulada",        valor: null,  data_entrega: null,         prioridade: "Normal", tempo_horas: null, status: "Na fila", pago: false, observacao: "Importado do caderno de papel" },
+      { numero: 9,  cliente: "Thaís",   produto: "Chaveiros",                       valor: null,  data_entrega: null,         prioridade: "Normal", tempo_horas: null, status: "Na fila", pago: false, observacao: "Importado do caderno de papel" },
+      { numero: 10, cliente: "Araruama",produto: "Brindes",                         valor: null,  data_entrega: null,         prioridade: "Normal", tempo_horas: null, status: "Na fila", pago: false, observacao: "Importado do caderno de papel" },
+      { numero: 11, cliente: "",        produto: "Presépio branco",                 valor: null,  data_entrega: null,         prioridade: "Normal", tempo_horas: null, status: "Na fila", pago: false, observacao: "Importado do caderno de papel" }
+    ];
+
+    function seedIfEmpty(){
+      var jobs = [];
+      if (state.orders.length === 0){
+        jobs.push(insertMany("orders", SEED_ORDERS).then(function(r){ state.orders = r || []; }));
+      }
+      if (state.purchases.length === 0){
+        jobs.push(insertRow("purchases", { descricao: "Impressora 3D Bambu Lab A1 Mini", categoria: "Máquina", valor: 3399, data: "2026-12-05" })
+          .then(function(r){ if (r && r[0]) state.purchases = r; }));
+      }
+      if (state.stock.length === 0){
+        jobs.push(insertRow("filament_stock", { cor: "Geral (todas as cores)", gramas: 7640, custo_por_grama: 0.092 })
+          .then(function(r){ if (r && r[0]) state.stock = r; }));
+      }
+      if (state.usage.length === 0){
+        jobs.push(insertRow("filament_usage", { cor: "Geral (todas as cores)", gramas: 360, pedido: "Uso já registrado na planilha", data: "2026-12-08" })
+          .then(function(r){ if (r && r[0]) state.usage = r; }));
+      }
+      return Promise.all(jobs);
+    }
+
+    /* ============ carga geral ============ */
+    function setConn(mode, text){
+      var c = $("connStatus"); c.className = "conn " + mode; $("connText").textContent = text;
+    }
+    function loadSettings(){
+      return api("app_settings", { query: "?select=*" }).then(function(rows){
+        state.settingsOK = true;
+        (rows || []).forEach(function(r){
+          if (r.key === "password" && r.value) state.password = r.value;
+          if (r.key === "hours_per_day"){ var h = num(r.value); if (h && h > 0) state.hoursPerDay = h; }
+        });
+      }).catch(function(){ state.settingsOK = false; });
+    }
+    function saveSetting(key, value){
+      if (!state.settingsOK) return Promise.resolve(false);
+      return api("app_settings", { method: "POST", body: { key: key, value: String(value) }, prefer: "resolution=merge-duplicates,return=representation" })
+        .then(function(){ return true; }).catch(function(){ state.settingsOK = false; return false; });
+    }
+    function reloadAll(){
+      setConn("", "Conectando ao banco…"); showErr("");
+      var p = [
+        getAll("orders", "created_at.asc").then(function(r){ state.orders = r || []; }),
+        getAll("sales", "created_at.desc").then(function(r){ state.sales = r || []; }),
+        getAll("purchases", "created_at.desc").then(function(r){ state.purchases = r || []; }),
+        getAll("filament_stock", "created_at.asc").then(function(r){ state.stock = r || []; }),
+        getAll("filament_usage", "created_at.desc").then(function(r){ state.usage = r || []; }),
+        getAll("budgets", "created_at.desc").then(function(r){ state.budgets = r || []; state.budgetsOK = true; })
+          .catch(function(){ state.budgets = []; state.budgetsOK = false; })
+      ];
+      return Promise.all(p)
+        .then(function(){ return seedIfEmpty(); })
+        .then(function(){ state.loaded = true; setConn("ok", "Conectado — dados compartilhados"); renderAll(); })
+        .catch(function(e){
+          setConn("err", "Sem conexão com o banco");
+          showErr("Não consegui ler os dados do Supabase. Confere a internet e tenta de novo. (" + e.message + ")");
+        });
+    }
+
+    /* ============ login ============ */
+    $("loginForm").addEventListener("submit", function(ev){
+      ev.preventDefault();
+      var btn = $("loginBtn"); btn.disabled = true; btn.textContent = "Entrando…";
+      loadSettings().then(function(){
+        var u = $("loginUser").value.trim().toLowerCase();
+        var p = $("loginPass").value;
+        btn.disabled = false; btn.textContent = "Entrar";
+        if (u === APP_USER && p === state.password){
+          $("loginView").classList.add("hidden");
+          $("appView").classList.remove("hidden");
+          reloadAll();
+        } else {
+          $("loginErr").classList.add("show");
+        }
+      });
+    });
+    $("logoutBtn").addEventListener("click", function(){
+      $("appView").classList.add("hidden");
+      $("loginView").classList.remove("hidden");
+      $("loginPass").value = ""; $("loginErr").classList.remove("show");
+    });
+    $("refreshBtn").addEventListener("click", function(){ reloadAll(); toast("Dados atualizados"); });
+
+    /* ============ navegação ============ */
+    document.querySelectorAll("#bottomNav button").forEach(function(b){
+      b.addEventListener("click", function(){
+        document.querySelectorAll("#bottomNav button").forEach(function(x){ x.classList.remove("active"); });
+        b.classList.add("active");
+        document.querySelectorAll("section.tab").forEach(function(s){ s.classList.remove("active"); });
+        $("tab-" + b.getAttribute("data-tab")).classList.add("active");
+        window.scrollTo(0, 0);
+      });
+    });
+    function goTab(name){
+      document.querySelector('#bottomNav button[data-tab="' + name + '"]').click();
+    }
+
+    /* ============ cálculos ============ */
+    function isActive(o){ return o.status !== "Entregue" && o.status !== "Cancelado"; }
+    function activeOrders(){ return state.orders.filter(isActive); }
+    function queueHours(){ return activeOrders().reduce(function(s, o){ return s + (Number(o.tempo_horas) || 0); }, 0); }
+    function ordersWithoutTime(){ return activeOrders().filter(function(o){ return !o.tempo_horas; }).length; }
+
+    function totals(){
+      var fat = 0, rec = 0, arec = 0, custoImp = 0;
+      state.orders.forEach(function(o){
+        var v = Number(o.valor) || 0; fat += v;
+        if (o.pago) rec += v; else arec += v;
+        custoImp += (Number(o.tempo_horas) || 0) * HOURLY_COST;
+      });
+      state.sales.forEach(function(s){
+        var v = Number(s.valor) || 0; fat += v;
+        if (s.recebido) rec += v; else arec += v;
+      });
+      var compras = state.purchases.reduce(function(s, p){ return s + (Number(p.valor) || 0); }, 0);
+      return { fat: fat, rec: rec, arec: arec, compras: compras, custoImp: custoImp,
+               liquida: rec - compras, lucro: rec - compras - custoImp };
+    }
+
+    /* análise de prazos: horas acumuladas até cada entrega vs. capacidade até o prazo */
+    function deadlineRisks(){
+      var today = todaySP(), hpd = state.hoursPerDay, cum = 0, risks = {};
+      var withDate = activeOrders().filter(function(o){ return o.data_entrega; })
+        .sort(function(a, b){ return a.data_entrega < b.data_entrega ? -1 : 1; });
+      withDate.forEach(function(o){
+        cum += Number(o.tempo_horas) || 0;
+        var days = Math.max(0, daysBetween(today, o.data_entrega));
+        if (cum > days * hpd) risks[o.id] = true;
+      });
+      return risks;
+    }
+
+    /* ============ render: Início ============ */
+    function renderDashboard(){
+      var t = totals(), today = todaySP();
+      $("todayLabel").textContent = "Hoje: " + fmtDate(today);
+      $("kFat").textContent = money(t.fat);
+      $("kRec").textContent = money(t.rec);
+      $("kRecNote").textContent = t.fat > 0 ? Math.round(t.rec / t.fat * 100) + "% do faturamento" : "—";
+      $("kArec").textContent = money(t.arec);
+      var pend = state.orders.filter(function(o){ return !o.pago && (Number(o.valor) || 0) > 0; }).length
+               + state.sales.filter(function(s){ return !s.recebido && (Number(s.valor) || 0) > 0; }).length;
+      $("kArecNote").textContent = pend + (pend === 1 ? " lançamento em aberto" : " lançamentos em aberto");
+      $("kLucro").textContent = money(t.lucro);
+      $("rBruta").textContent = money(t.fat);
+      $("rCompras").textContent = money(t.compras);
+      $("rCustoImp").textContent = money(t.custoImp);
+      $("rLiquida").textContent = money(t.liquida);
+
+      /* capacidade */
+      var act = activeOrders(), qh = queueHours(), hpd = state.hoursPerDay;
+      var daysNeeded = hpd > 0 ? Math.ceil(qh / hpd) : 0;
+      var until = addDays(today, daysNeeded);
+      var semTempo = ordersWithoutTime();
+      $("capHours").textContent = fmtH(qh) + (semTempo ? "  (+ " + semTempo + " sem tempo lançado)" : "");
+      $("capUntil").textContent = qh > 0 ? fmtDate(until) : "Fila vazia";
+      $("capCount").textContent = act.length + (act.length === 1 ? " pedido" : " pedidos");
+      var light = $("capLight"), title = $("capTitle"), text = $("capText");
+      if (act.length === 0){
+        light.className = "light g"; title.textContent = "Fila livre — pode aceitar pedidos novos";
+        text.textContent = "Nenhum pedido ativo no momento. Um pedido novo começa a imprimir já.";
+      } else if (daysNeeded <= 2){
+        light.className = "light g"; title.textContent = "Fila leve — dá para aceitar e entregar rápido";
+        text.textContent = "Com " + fmtH(hpd) + " de impressão por dia, a fila atual termina em " + fmtDate(until) + ". Cabe pedido novo com entrega rápida.";
+      } else if (daysNeeded <= 5){
+        light.className = "light y"; title.textContent = "Fila andando — cabe pedido novo com prazo folgado";
+        text.textContent = "A fila atual ocupa a impressora até " + fmtDate(until) + ". Pedido novo entra depois disso, ou antes se for rápido e tiver prioridade.";
+      } else {
+        light.className = "light r"; title.textContent = "Fila cheia — cuidado ao prometer prazo curto";
+        text.textContent = "São " + daysNeeded + " dias de impressão na fila, até " + fmtDate(until) + ". Só aceite pedido novo com prazo depois dessa data, ou suba a capacidade em Ajustes.";
+      }
+
+      /* próximas entregas */
+      var risks = deadlineRisks();
+      var upcoming = activeOrders().filter(function(o){ return o.data_entrega; })
+        .sort(function(a, b){ return a.data_entrega < b.data_entrega ? -1 : 1; }).slice(0, 6);
+      $("nextDeliveries").innerHTML = upcoming.length ? upcoming.map(function(o){
+        var days = daysBetween(today, o.data_entrega);
+        var when = days < 0 ? "atrasado há " + Math.abs(days) + "d" : days === 0 ? "hoje" : days === 1 ? "amanhã" : "em " + days + " dias";
+        return '<div class="row-between" style="padding:7px 0;border-bottom:1px solid var(--line)">' +
+          '<span><b>' + esc(o.produto) + '</b>' + (o.cliente ? ' <span style="color:var(--muted)">· ' + esc(o.cliente) + '</span>' : '') + '</span>' +
+          '<span>' + fmtDate(o.data_entrega) + ' <span style="color:var(--muted)">(' + when + ')</span>' +
+          (risks[o.id] ? ' <span class="badge risk">risco de atrasar</span>' : '') + '</span></div>';
+      }).join("") : '<p class="sub">Nenhum pedido ativo com data de entrega.</p>';
+
+      /* a receber */
+      var recList = [];
+      state.orders.forEach(function(o){ if (!o.pago && (Number(o.valor) || 0) > 0) recList.push({ label: o.produto + (o.cliente ? " · " + o.cliente : ""), valor: o.valor, data: o.data_recebimento }); });
+      state.sales.forEach(function(s){ if (!s.recebido && (Number(s.valor) || 0) > 0) recList.push({ label: s.descricao + (s.cliente ? " · " + s.cliente : ""), valor: s.valor, data: s.data_recebimento }); });
+      recList.sort(function(a, b){ return (a.data || "9999") < (b.data || "9999") ? -1 : 1; });
+      $("nextReceivables").innerHTML = recList.length ? recList.slice(0, 6).map(function(r){
+        return '<div class="row-between" style="padding:7px 0;border-bottom:1px solid var(--line)"><span>' + esc(r.label) + '</span>' +
+          '<span><b>' + money(r.valor) + '</b> <span style="color:var(--muted)">' + (r.data ? "· " + fmtDate(r.data) : "· sem data") + '</span></span></div>';
+      }).join("") : '<p class="sub">Nada a receber. Tudo pago. 🎉</p>';
+    }
+
+    /* ============ render: Pedidos ============ */
+    var PRIO_ORDER = { "Urgente": 0, "Alta": 1, "Normal": 2, "Baixa": 3 };
+    function renderOrders(){
+      var risks = deadlineRisks();
+      var list = state.orders.slice().sort(function(a, b){
+        var da = isActive(a) ? 0 : 1, db = isActive(b) ? 0 : 1;
+        if (da !== db) return da - db;
+        var pa = PRIO_ORDER[a.prioridade] != null ? PRIO_ORDER[a.prioridade] : 2;
+        var pb = PRIO_ORDER[b.prioridade] != null ? PRIO_ORDER[b.prioridade] : 2;
+        if (pa !== pb) return pa - pb;
+        return (a.data_entrega || "9999") < (b.data_entrega || "9999") ? -1 : 1;
+      });
+      if (!list.length){ $("ordersList").innerHTML = '<div class="empty"><b>Nenhum pedido ainda</b>Adicionem o primeiro pedido no formulário acima.</div>'; return; }
+      $("ordersList").innerHTML = list.map(function(o){
+        var v = Number(o.valor) || 0;
+        var prioCls = "p-" + String(o.prioridade || "Normal").toLowerCase();
+        var done = !isActive(o);
+        var html = '<div class="item' + (done ? " is-done" : "") + '">';
+        html += '<div class="top"><div><div class="title">' + (o.numero ? "#" + o.numero + " · " : "") + esc(o.produto || "Pedido") + '</div>' +
+          '<div class="who">' + (o.cliente ? "para " + esc(o.cliente) : "cliente não anotado") + '</div></div>' +
+          '<div style="text-align:right"><div class="price">' + (v ? money(v) : "a definir") + '</div>' +
+          '<span class="badge ' + prioCls + '">' + esc(o.prioridade || "Normal") + '</span></div></div>';
+        html += '<div class="meta">' +
+          '<span>Entrega: <b>' + fmtDate(o.data_entrega) + '</b></span>' +
+          '<span>Tempo: <b>' + (o.tempo_horas ? fmtH(o.tempo_horas) : "não lançado") + '</b></span>' +
+          (o.forma_pagamento ? '<span>Pagamento: <b>' + esc(o.forma_pagamento) + '</b></span>' : '') +
+          '<span>' + (o.pago ? '<span class="badge pago">Recebido' + (o.data_recebimento ? " em " + fmtDate(o.data_recebimento) : "") + '</span>'
+                             : '<span class="badge apagar">A receber' + (o.data_recebimento ? " · " + fmtDate(o.data_recebimento) : "") + '</span>') + '</span>' +
+          (risks[o.id] && isActive(o) ? '<span class="badge risk">Risco de atrasar no ritmo atual</span>' : '') +
+          (done ? '<span class="badge done">' + esc(o.status) + '</span>' : '') +
+          '</div>';
+        if (o.observacao) html += '<div class="obs">' + esc(o.observacao) + '</div>';
+        html += '<div class="actions">' +
+          '<select class="mini" onchange="orderStatusChange(\'' + o.id + '\', this.value)" aria-label="Status do pedido">' +
+            ["Na fila", "Imprimindo", "Pronto", "Entregue", "Cancelado"].map(function(s){ return '<option' + (o.status === s ? " selected" : "") + '>' + s + '</option>'; }).join("") + '</select>' +
+          (o.pago
+            ? '<button class="btn small" type="button" onclick="orderTogglePago(\'' + o.id + '\', false)">Marcar como a receber</button>'
+            : '<button class="btn small primary" type="button" onclick="orderTogglePago(\'' + o.id + '\', true)">Recebi</button>') +
+          '<button class="btn small" type="button" onclick="orderEdit(\'' + o.id + '\')">Editar</button>' +
+          '<button class="btn small danger" type="button" onclick="orderDelete(\'' + o.id + '\')">Excluir</button>' +
+          '</div></div>';
+        return html;
+      }).join("");
+    }
+    function orderStatusChange(id, status){
+      updateRow("orders", id, { status: status }).then(function(){
+        state.orders.forEach(function(o){ if (o.id === id) o.status = status; });
+        renderAll(); toast("Status atualizado");
+      }).catch(function(e){ showErr("Erro ao salvar status: " + e.message); });
+    }
+    function orderTogglePago(id, pago){
+      var patch = { pago: pago };
+      if (pago) patch.data_recebimento = todaySP();
+      updateRow("orders", id, patch).then(function(){
+        state.orders.forEach(function(o){ if (o.id === id){ o.pago = pago; if (pago) o.data_recebimento = patch.data_recebimento; } });
+        renderAll(); toast(pago ? "Pagamento recebido 🎉" : "Marcado como a receber");
+      }).catch(function(e){ showErr("Erro ao salvar: " + e.message); });
+    }
+    function orderDelete(id){
+      var o = state.orders.find(function(x){ return x.id === id; });
+      askConfirm("Excluir o pedido “" + (o ? o.produto : "") + "”? Não dá para desfazer.", function(){
+        deleteRow("orders", id).then(function(){
+          state.orders = state.orders.filter(function(x){ return x.id !== id; });
+          renderAll(); toast("Pedido excluído");
+        }).catch(function(e){ showErr("Erro ao excluir: " + e.message); });
+      });
+    }
+    function orderEdit(id){
+      var o = state.orders.find(function(x){ return x.id === id; });
+      if (!o) return;
+      $("oId").value = o.id; $("oCliente").value = o.cliente || ""; $("oProduto").value = o.produto || "";
+      $("oValor").value = o.valor != null ? String(o.valor).replace(".", ",") : "";
+      $("oEntrega").value = o.data_entrega || ""; $("oPrioridade").value = o.prioridade || "Normal";
+      $("oTempo").value = o.tempo_horas != null ? String(o.tempo_horas).replace(".", ",") : "";
+      $("oStatus").value = o.status || "Na fila"; $("oForma").value = o.forma_pagamento || "";
+      $("oDataRec").value = o.data_recebimento || ""; $("oPago").checked = !!o.pago; $("oObs").value = o.observacao || "";
+      $("orderFormTitle").textContent = "Editar pedido" + (o.numero ? " #" + o.numero : "");
+      $("orderSaveBtn").textContent = "Salvar alterações"; $("orderCancelEdit").classList.remove("hidden");
+      window.scrollTo(0, 0);
+    }
+    function orderFormReset(){
+      $("orderForm").reset(); $("oId").value = ""; $("oPrioridade").value = "Normal"; $("oStatus").value = "Na fila";
+      $("orderFormTitle").textContent = "Novo pedido"; $("orderSaveBtn").textContent = "Adicionar pedido";
+      $("orderCancelEdit").classList.add("hidden");
+    }
+    $("orderCancelEdit").addEventListener("click", orderFormReset);
+    $("orderForm").addEventListener("submit", function(ev){
+      ev.preventDefault();
+      var row = {
+        cliente: $("oCliente").value.trim(), produto: $("oProduto").value.trim(),
+        valor: num($("oValor").value), data_entrega: $("oEntrega").value || null,
+        prioridade: $("oPrioridade").value, tempo_horas: num($("oTempo").value),
+        status: $("oStatus").value, forma_pagamento: $("oForma").value || null,
+        data_recebimento: $("oDataRec").value || null, pago: $("oPago").checked,
+        observacao: $("oObs").value.trim() || null
+      };
+      var id = $("oId").value, btn = $("orderSaveBtn"); btn.disabled = true;
+      var done = function(){ btn.disabled = false; orderFormReset(); renderAll(); };
+      if (id){
+        updateRow("orders", id, row).then(function(){
+          state.orders.forEach(function(o){ if (o.id === id) Object.assign(o, row); });
+          toast("Pedido atualizado"); done();
+        }).catch(function(e){ btn.disabled = false; showErr("Erro ao salvar pedido: " + e.message); });
+      } else {
+        var maxN = state.orders.reduce(function(m, o){ return Math.max(m, Number(o.numero) || 0); }, 0);
+        row.numero = maxN + 1;
+        insertRow("orders", row).then(function(r){ if (r && r[0]) state.orders.push(r[0]); toast("Pedido adicionado"); done(); })
+          .catch(function(e){ btn.disabled = false; showErr("Erro ao adicionar pedido: " + e.message); });
+      }
+    });
+
+    /* simulador */
+    $("simBtn").addEventListener("click", function(){
+      var h = num($("simHoras").value), d = $("simData").value, box = $("simResult");
+      if (!h || !d){ box.className = "sim-result show no"; box.textContent = "Preenche o tempo do pedido e a data que o cliente quer."; return; }
+      var today = todaySP(), days = daysBetween(today, d);
+      if (days < 0){ box.className = "sim-result show no"; box.textContent = "Essa data já passou — combina outra com o cliente."; return; }
+      var avail = days * state.hoursPerDay, need = queueHours() + h;
+      if (need <= avail){
+        box.className = "sim-result show ok";
+        box.textContent = "Cabe sim ✅ Fila atual + esse pedido somam " + fmtH(need) + " e vocês têm " + fmtH(avail) + " de capacidade até " + fmtDate(d) + ". Sobra " + fmtH(avail - need) + ".";
+      } else {
+        var finish = addDays(today, Math.ceil(need / state.hoursPerDay));
+        box.className = "sim-result show no";
+        box.textContent = "Não cabe nesse prazo ❌ Fila + esse pedido somam " + fmtH(need) + ", mas até " + fmtDate(d) + " só cabem " + fmtH(avail) + ". No ritmo atual, ele ficaria pronto por volta de " + fmtDate(finish) + ".";
+      }
+    });
+
+    /* ============ render: Vendas ============ */
+    function renderSales(){
+      var total = state.sales.reduce(function(s, x){ return s + (Number(x.valor) || 0); }, 0);
+      $("salesTotal").textContent = money(total);
+      if (!state.sales.length){ $("salesList").innerHTML = '<div class="empty"><b>Nenhuma venda avulsa ainda</b>Quando venderem algo de pronta-entrega, lança aqui.</div>'; return; }
+      $("salesList").innerHTML = state.sales.map(function(s){
+        var html = '<div class="item"><div class="top"><div><div class="title">' + esc(s.descricao || "Venda") + '</div>' +
+          '<div class="who">' + (s.cliente ? "para " + esc(s.cliente) : "") + '</div></div>' +
+          '<div class="price">' + money(s.valor) + '</div></div>';
+        html += '<div class="meta">' + (s.forma_pagamento ? '<span>Pagamento: <b>' + esc(s.forma_pagamento) + '</b></span>' : '') +
+          '<span>' + (s.recebido ? '<span class="badge pago">Recebido' + (s.data_recebimento ? " em " + fmtDate(s.data_recebimento) : "") + '</span>'
+                                 : '<span class="badge apagar">A receber' + (s.data_recebimento ? " · " + fmtDate(s.data_recebimento) : "") + '</span>') + '</span></div>';
+        html += '<div class="actions">' +
+          (s.recebido ? '<button class="btn small" type="button" onclick="saleToggle(\'' + s.id + '\', false)">Marcar como a receber</button>'
+                      : '<button class="btn small primary" type="button" onclick="saleToggle(\'' + s.id + '\', true)">Recebi</button>') +
+          '<button class="btn small" type="button" onclick="saleEdit(\'' + s.id + '\')">Editar</button>' +
+          '<button class="btn small danger" type="button" onclick="saleDelete(\'' + s.id + '\')">Excluir</button></div></div>';
+        return html;
+      }).join("");
+    }
+    function saleToggle(id, recebido){
+      var patch = { recebido: recebido }; if (recebido) patch.data_recebimento = todaySP();
+      updateRow("sales", id, patch).then(function(){
+        state.sales.forEach(function(s){ if (s.id === id){ s.recebido = recebido; if (recebido) s.data_recebimento = patch.data_recebimento; } });
+        renderAll(); toast(recebido ? "Venda recebida 🎉" : "Marcada como a receber");
+      }).catch(function(e){ showErr("Erro ao salvar: " + e.message); });
+    }
+    function saleDelete(id){
+      askConfirm("Excluir esta venda? Não dá para desfazer.", function(){
+        deleteRow("sales", id).then(function(){ state.sales = state.sales.filter(function(x){ return x.id !== id; }); renderAll(); toast("Venda excluída"); })
+          .catch(function(e){ showErr("Erro ao excluir: " + e.message); });
+      });
+    }
+    function saleEdit(id){
+      var s = state.sales.find(function(x){ return x.id === id; }); if (!s) return;
+      $("sId").value = s.id; $("sDesc").value = s.descricao || ""; $("sCliente").value = s.cliente || "";
+      $("sValor").value = s.valor != null ? String(s.valor).replace(".", ",") : "";
+      $("sForma").value = s.forma_pagamento || ""; $("sDataRec").value = s.data_recebimento || ""; $("sRecebido").checked = !!s.recebido;
+      $("saleFormTitle").textContent = "Editar venda"; $("saleSaveBtn").textContent = "Salvar alterações"; $("saleCancelEdit").classList.remove("hidden");
+      window.scrollTo(0, 0);
+    }
+    function saleFormReset(){
+      $("saleForm").reset(); $("sId").value = ""; $("saleFormTitle").textContent = "Nova venda";
+      $("saleSaveBtn").textContent = "Adicionar venda"; $("saleCancelEdit").classList.add("hidden");
+    }
+    $("saleCancelEdit").addEventListener("click", saleFormReset);
+    $("saleForm").addEventListener("submit", function(ev){
+      ev.preventDefault();
+      var row = { descricao: $("sDesc").value.trim(), cliente: $("sCliente").value.trim(), valor: num($("sValor").value),
+        forma_pagamento: $("sForma").value || null, recebido: $("sRecebido").checked, data_recebimento: $("sDataRec").value || null };
+      var id = $("sId").value, btn = $("saleSaveBtn"); btn.disabled = true;
+      var done = function(){ btn.disabled = false; saleFormReset(); renderAll(); };
+      if (id) updateRow("sales", id, row).then(function(){ state.sales.forEach(function(s){ if (s.id === id) Object.assign(s, row); }); toast("Venda atualizada"); done(); })
+        .catch(function(e){ btn.disabled = false; showErr("Erro ao salvar venda: " + e.message); });
+      else insertRow("sales", row).then(function(r){ if (r && r[0]) state.sales.unshift(r[0]); toast("Venda adicionada"); done(); })
+        .catch(function(e){ btn.disabled = false; showErr("Erro ao adicionar venda: " + e.message); });
+    });
+
+    /* ============ render: Compras ============ */
+    function renderPurchases(){
+      var total = state.purchases.reduce(function(s, x){ return s + (Number(x.valor) || 0); }, 0);
+      $("purchasesTotal").textContent = money(total);
+      if (!state.purchases.length){ $("purchasesList").innerHTML = '<div class="empty"><b>Nenhuma compra lançada</b>Filamento, máquina, insumos… lança tudo aqui para o lucro ficar certo.</div>'; return; }
+      $("purchasesList").innerHTML = state.purchases.map(function(p){
+        return '<div class="item"><div class="top"><div><div class="title">' + esc(p.descricao || "Compra") + '</div>' +
+          '<div class="who">' + esc(p.categoria || "") + (p.data ? " · " + fmtDate(p.data) : "") + '</div></div>' +
+          '<div class="price">' + money(p.valor) + '</div></div>' +
+          '<div class="actions"><button class="btn small" type="button" onclick="purchaseEdit(\'' + p.id + '\')">Editar</button>' +
+          '<button class="btn small danger" type="button" onclick="purchaseDelete(\'' + p.id + '\')">Excluir</button></div></div>';
+      }).join("");
+    }
+    function purchaseDelete(id){
+      askConfirm("Excluir esta compra? Não dá para desfazer.", function(){
+        deleteRow("purchases", id).then(function(){ state.purchases = state.purchases.filter(function(x){ return x.id !== id; }); renderAll(); toast("Compra excluída"); })
+          .catch(function(e){ showErr("Erro ao excluir: " + e.message); });
+      });
+    }
+    function purchaseEdit(id){
+      var p = state.purchases.find(function(x){ return x.id === id; }); if (!p) return;
+      $("pId").value = p.id; $("pDesc").value = p.descricao || ""; $("pCat").value = p.categoria || "Outros";
+      $("pValor").value = p.valor != null ? String(p.valor).replace(".", ",") : ""; $("pData").value = p.data || "";
+      $("purchaseFormTitle").textContent = "Editar compra"; $("purchaseSaveBtn").textContent = "Salvar alterações"; $("purchaseCancelEdit").classList.remove("hidden");
+      window.scrollTo(0, 0);
+    }
+    function purchaseFormReset(){
+      $("purchaseForm").reset(); $("pId").value = ""; $("purchaseFormTitle").textContent = "Nova compra";
+      $("purchaseSaveBtn").textContent = "Adicionar compra"; $("purchaseCancelEdit").classList.add("hidden");
+    }
+    $("purchaseCancelEdit").addEventListener("click", purchaseFormReset);
+    $("purchaseForm").addEventListener("submit", function(ev){
+      ev.preventDefault();
+      var row = { descricao: $("pDesc").value.trim(), categoria: $("pCat").value, valor: num($("pValor").value), data: $("pData").value || null };
+      var id = $("pId").value, btn = $("purchaseSaveBtn"); btn.disabled = true;
+      var done = function(){ btn.disabled = false; purchaseFormReset(); renderAll(); };
+      if (id) updateRow("purchases", id, row).then(function(){ state.purchases.forEach(function(p){ if (p.id === id) Object.assign(p, row); }); toast("Compra atualizada"); done(); })
+        .catch(function(e){ btn.disabled = false; showErr("Erro ao salvar compra: " + e.message); });
+      else insertRow("purchases", row).then(function(r){ if (r && r[0]) state.purchases.unshift(r[0]); toast("Compra adicionada"); done(); })
+        .catch(function(e){ btn.disabled = false; showErr("Erro ao adicionar compra: " + e.message); });
+    });
+
+    /* ============ confirmação na página (a caixa nativa do navegador não funciona no app) ============ */
+    var confirmOverlay = document.createElement("div");
+    confirmOverlay.style.cssText = "position:fixed;inset:0;background:rgba(8,15,22,.55);display:none;align-items:center;justify-content:center;z-index:80;padding:18px";
+    confirmOverlay.innerHTML = '<div style="background:var(--surface);color:var(--ink);border-radius:16px;padding:22px;width:100%;max-width:360px;box-shadow:var(--shadow)">' +
+      '<p id="confirmMsg" style="font-weight:700;font-size:1rem"></p>' +
+      '<div style="display:flex;gap:10px;margin-top:18px">' +
+      '<button class="btn" type="button" id="confirmNo" style="flex:1">Voltar</button>' +
+      '<button class="btn primary" type="button" id="confirmYes" style="flex:1;background:var(--red);border-color:var(--red);color:#fff">Excluir</button>' +
+      '</div></div>';
+    document.body.appendChild(confirmOverlay);
+    var confirmCb = null;
+    function askConfirm(msg, cb){
+      $("confirmMsg").textContent = msg; confirmCb = cb;
+      confirmOverlay.style.display = "flex";
+    }
+    confirmOverlay.querySelector("#confirmNo").addEventListener("click", function(){ confirmOverlay.style.display = "none"; confirmCb = null; });
+    confirmOverlay.querySelector("#confirmYes").addEventListener("click", function(){
+      confirmOverlay.style.display = "none"; var cb = confirmCb; confirmCb = null; if (cb) cb();
+    });
+
+    /* ============ render: Filamento ============ */
+    function renderFilament(){
+      var totalG = state.stock.reduce(function(s, x){ return s + (Number(x.gramas) || 0); }, 0);
+      var totalVal = state.stock.reduce(function(s, x){ return s + (Number(x.gramas) || 0) * (Number(x.custo_por_grama) || 0); }, 0);
+      var usedG = state.usage.reduce(function(s, x){ return s + (Number(x.gramas) || 0); }, 0);
+      $("fStockTotal").textContent = fmtG(totalG);
+      $("fStockNote").textContent = "≈ " + money(totalVal) + " em material parado";
+      $("fUsedTotal").textContent = fmtG(usedG);
+
+      if (!state.stock.length){
+        $("stockList").innerHTML = '<p class="sub">Nenhuma cor no estoque ainda. Adicionem abaixo.</p>';
+      } else {
+        var maxG = Math.max.apply(null, state.stock.map(function(x){ return Number(x.gramas) || 0; }).concat([1]));
+        $("stockList").innerHTML = state.stock.map(function(s){
+          var g = Number(s.gramas) || 0, pct = Math.max(2, Math.round(g / maxG * 100));
+          return '<div style="padding:9px 0;border-bottom:1px solid var(--line)"><div class="row-between">' +
+            '<span><b>' + esc(s.cor) + '</b> <span style="color:var(--muted)">· ' + money((Number(s.custo_por_grama) || 0) * 1000) + '/kg</span></span>' +
+            '<span><b>' + fmtG(g) + '</b> <span style="color:var(--muted)">(' + money(g * (Number(s.custo_por_grama) || 0)) + ')</span>' +
+            ' <button class="btn small danger" type="button" onclick="stockDelete(\'' + s.id + '\')">Excluir</button></span></div>' +
+            '<div class="stockbar"><i style="width:' + pct + '%"></i></div></div>';
+        }).join("");
+      }
+      $("uCor").innerHTML = state.stock.length
+        ? state.stock.map(function(s){ return '<option value="' + esc(s.cor) + '">' + esc(s.cor) + ' (' + fmtG(s.gramas) + ')</option>'; }).join("")
+        : '<option value="">Sem estoque cadastrado</option>';
+      $("materialList").innerHTML = state.stock.map(function(s){ return '<option value="' + esc(s.cor) + '">'; }).join("");
+
+      $("usageList").innerHTML = state.usage.length ? state.usage.slice(0, 12).map(function(u){
+        return '<div class="row-between" style="padding:7px 0;border-bottom:1px solid var(--line)"><span><b>' + esc(u.cor) + '</b> — ' + fmtG(u.gramas) +
+          (u.pedido ? ' <span style="color:var(--muted)">· ' + esc(u.pedido) + '</span>' : '') + '</span>' +
+          '<span style="color:var(--muted)">' + fmtDate(u.data) + '</span></div>';
+      }).join("") : '<p class="sub">Nenhum uso registrado ainda.</p>';
+    }
+    function stockDelete(id){
+      var s = state.stock.find(function(x){ return x.id === id; });
+      askConfirm("Excluir a cor “" + (s ? s.cor : "") + "” do estoque?", function(){
+        deleteRow("filament_stock", id).then(function(){
+          state.stock = state.stock.filter(function(x){ return x.id !== id; }); renderAll(); toast("Cor excluída do estoque");
+        }).catch(function(e){ showErr("Erro ao excluir: " + e.message); });
+      });
+    }
+    $("stockForm").addEventListener("submit", function(ev){
+      ev.preventDefault();
+      var cor = $("fCor").value.trim(), g = num($("fGramas").value) || 0, custo = num($("fCusto").value);
+      if (!cor) return;
+      var existing = state.stock.find(function(x){ return x.cor.toLowerCase() === cor.toLowerCase(); });
+      var done = function(){ $("stockForm").reset(); renderAll(); };
+      if (existing){
+        var patch = { gramas: (Number(existing.gramas) || 0) + g };
+        if (custo != null) patch.custo_por_grama = custo;
+        updateRow("filament_stock", existing.id, patch).then(function(){
+          existing.gramas = patch.gramas; if (patch.custo_por_grama != null) existing.custo_por_grama = patch.custo_por_grama;
+          toast("Estoque de " + cor + " atualizado"); done();
+        }).catch(function(e){ showErr("Erro ao salvar estoque: " + e.message); });
+      } else {
+        insertRow("filament_stock", { cor: cor, gramas: g, custo_por_grama: custo != null ? custo : 0.092 }).then(function(r){
+          if (r && r[0]) state.stock.push(r[0]); toast("Cor adicionada ao estoque"); done();
+        }).catch(function(e){ showErr("Erro ao adicionar: " + e.message); });
+      }
+    });
+    $("usageForm").addEventListener("submit", function(ev){
+      ev.preventDefault();
+      var cor = $("uCor").value, g = num($("uGramas").value), pedido = $("uPedido").value.trim();
+      if (!cor || !g || g <= 0){ toast("Escolhe a cor e as gramas usadas"); return; }
+      var row = state.stock.find(function(x){ return x.cor === cor; });
+      insertRow("filament_usage", { cor: cor, gramas: g, pedido: pedido || null, data: todaySP() }).then(function(r){
+        if (r && r[0]) state.usage.unshift(r[0]);
+        if (row){
+          var novo = Math.max(0, (Number(row.gramas) || 0) - g);
+          return updateRow("filament_stock", row.id, { gramas: novo }).then(function(){ row.gramas = novo; });
+        }
+      }).then(function(){ $("usageForm").reset(); renderAll(); toast("Uso registrado e estoque baixado"); })
+        .catch(function(e){ showErr("Erro ao registrar uso: " + e.message); });
+    });
+
+    /* ============ render: Orçamentos ============ */
+    function renderBudgets(){
+      var warn = $("budgetsWarn");
+      if (!state.budgetsOK){
+        warn.innerHTML = "A tabela <b>budgets</b> ainda não existe no Supabase, então os orçamentos não salvam. Roda o SQL da aba Ajustes uma vez que resolve.";
+        warn.classList.add("show");
+        $("budgetsList").innerHTML = "";
+        return;
+      }
+      warn.classList.remove("show"); warn.innerHTML = "";
+      if (!state.budgets.length){
+        $("budgetsList").innerHTML = '<div class="empty"><b>Nenhum orçamento na lista</b>Quando alguém pedir algo avulso, anota aqui quem pediu e o que é — depois vocês completam horas, material e valor em casa.</div>';
+        return;
+      }
+      $("budgetsList").innerHTML = state.budgets.map(function(b){
+        var custoMat = null;
+        if (b.material && b.quantidade_gramas){
+          var st = state.stock.find(function(x){ return x.cor.toLowerCase() === String(b.material).toLowerCase(); });
+          if (st) custoMat = (Number(b.quantidade_gramas) || 0) * (Number(st.custo_por_grama) || 0);
+        }
+        var custoHoras = (Number(b.horas) || 0) * HOURLY_COST;
+        var html = '<div class="item"><div class="top"><div><div class="title">' + esc(b.item || "Item para orçar") + '</div>' +
+          '<div class="who">' + (b.cliente ? "pedido por " + esc(b.cliente) : "") + '</div></div>' +
+          '<div style="text-align:right"><div class="price">' + (b.valor_final ? money(b.valor_final) : "a orçar") + '</div>' +
+          '<span class="badge ' + (b.status === "Aprovado" ? "pago" : b.status === "Recusado" ? "done" : "apagar") + '">' + esc(b.status || "A orçar") + '</span></div></div>';
+        html += '<div class="meta">' +
+          '<span>Horas: <b>' + (b.horas ? fmtH(b.horas) : "—") + '</b></span>' +
+          '<span>Material: <b>' + (b.material ? esc(b.material) : "—") + '</b></span>' +
+          '<span>Quantidade: <b>' + (b.quantidade_gramas ? fmtG(b.quantidade_gramas) : "—") + '</b></span>' +
+          (b.horas ? '<span>Custo de máquina: <b>' + money(custoHoras) + '</b></span>' : '') +
+          (custoMat != null ? '<span>Custo de material: <b>' + money(custoMat) + '</b></span>' : '') +
+          '</div>';
+        html += '<div class="actions">' +
+          '<button class="btn small" type="button" onclick="budgetEdit(\'' + b.id + '\')">Editar / completar orçamento</button>' +
+          (b.status === "Aprovado" ? '<button class="btn small primary" type="button" onclick="budgetToOrder(\'' + b.id + '\')">Virar pedido</button>' : '') +
+          '<button class="btn small danger" type="button" onclick="budgetDelete(\'' + b.id + '\')">Excluir</button></div></div>';
+        return html;
+      }).join("");
+    }
+    function budgetDelete(id){
+      var b = state.budgets.find(function(x){ return x.id === id; });
+      askConfirm("Excluir o orçamento “" + (b ? b.item : "") + "”?", function(){
+        deleteRow("budgets", id).then(function(){
+          state.budgets = state.budgets.filter(function(x){ return x.id !== id; }); renderAll(); toast("Orçamento excluído");
+        }).catch(function(e){ showErr("Erro ao excluir: " + e.message); });
+      });
+    }
+    function budgetEdit(id){
+      var b = state.budgets.find(function(x){ return x.id === id; }); if (!b) return;
+      $("bId").value = b.id; $("bItem").value = b.item || ""; $("bCliente").value = b.cliente || "";
+      $("bHoras").value = b.horas != null ? String(b.horas).replace(".", ",") : "";
+      $("bMaterial").value = b.material || "";
+      $("bQtd").value = b.quantidade_gramas != null ? String(b.quantidade_gramas) : "";
+      $("bValor").value = b.valor_final != null ? String(b.valor_final).replace(".", ",") : "";
+      $("bStatus").value = b.status || "A orçar";
+      $("budgetFormTitle").textContent = "Editar orçamento"; $("budgetSaveBtn").textContent = "Salvar alterações";
+      $("budgetCancelEdit").classList.remove("hidden"); goTab("orcamento"); window.scrollTo(0, 0);
+    }
+    function budgetFormReset(){
+      $("budgetForm").reset(); $("bId").value = ""; $("bStatus").value = "A orçar";
+      $("budgetFormTitle").textContent = "Novo item para orçar"; $("budgetSaveBtn").textContent = "Adicionar para orçar";
+      $("budgetCancelEdit").classList.add("hidden");
+    }
+    $("budgetCancelEdit").addEventListener("click", budgetFormReset);
+    $("budgetForm").addEventListener("submit", function(ev){
+      ev.preventDefault();
+      if (!state.budgetsOK){ toast("Cria a tabela budgets no Supabase primeiro (SQL em Ajustes)"); return; }
+      var row = { item: $("bItem").value.trim(), cliente: $("bCliente").value.trim(), horas: num($("bHoras").value),
+        material: $("bMaterial").value.trim() || null, quantidade_gramas: num($("bQtd").value),
+        valor_final: num($("bValor").value), status: $("bStatus").value };
+      var id = $("bId").value, btn = $("budgetSaveBtn"); btn.disabled = true;
+      var done = function(){ btn.disabled = false; budgetFormReset(); renderAll(); };
+      if (id) updateRow("budgets", id, row).then(function(){ state.budgets.forEach(function(b){ if (b.id === id) Object.assign(b, row); }); toast("Orçamento atualizado"); done(); })
+        .catch(function(e){ btn.disabled = false; showErr("Erro ao salvar orçamento: " + e.message); });
+      else insertRow("budgets", row).then(function(r){ if (r && r[0]) state.budgets.unshift(r[0]); toast("Item adicionado para orçar"); done(); })
+        .catch(function(e){ btn.disabled = false; showErr("Erro ao adicionar: a tabela budgets existe no Supabase? (" + e.message + ")"); });
+    });
+    $("bCalcBtn").addEventListener("click", function(){
+      var horas = num($("bHoras").value) || 0, qtd = num($("bQtd").value) || 0, mat = $("bMaterial").value.trim();
+      var custoG = 0.092;
+      var st = state.stock.find(function(x){ return x.cor.toLowerCase() === mat.toLowerCase(); });
+      if (st && st.custo_por_grama) custoG = Number(st.custo_por_grama);
+      var custo = horas * HOURLY_COST + qtd * custoG;
+      if (custo <= 0){ toast("Preenche as horas e/ou a quantidade de material para calcular"); return; }
+      var preco = custo / 0.55;
+      $("bValor").value = preco.toFixed(2).replace(".", ",");
+      $("bCalcNote").innerHTML = "Sugestão calculada: custo de <b>" + money(custo) + "</b> (máquina " + money(horas * HOURLY_COST) + " + material " + money(qtd * custoG) + ") ÷ 0,55 = <b>" + money(preco) + "</b>. Ajustem o valor final como quiserem.";
+    });
+    function budgetToOrder(id){
+      var b = state.budgets.find(function(x){ return x.id === id; }); if (!b) return;
+      var maxN = state.orders.reduce(function(m, o){ return Math.max(m, Number(o.numero) || 0); }, 0);
+      var row = { numero: maxN + 1, cliente: b.cliente || "", produto: b.item || "Pedido", valor: b.valor_final,
+        data_entrega: null, prioridade: "Normal", tempo_horas: b.horas, status: "Na fila", pago: false,
+        observacao: "Veio da aba Realizar Orçamento" + (b.material ? " · material: " + b.material + (b.quantidade_gramas ? " (" + fmtG(b.quantidade_gramas) + ")" : "") : "") };
+      insertRow("orders", row).then(function(r){
+        if (r && r[0]) state.orders.push(r[0]);
+        return updateRow("budgets", id, { status: "Aprovado" }).catch(function(){});
+      }).then(function(){ renderAll(); goTab("pedidos"); toast("Orçamento virou pedido 🎉"); })
+        .catch(function(e){ showErr("Erro ao virar pedido: " + e.message); });
+    }
+
+    /* ============ Ajustes ============ */
+    var SQL_TEXT =
+"create table if not exists public.budgets (\n" +
+"  id uuid primary key default gen_random_uuid(),\n" +
+"  item text, cliente text, horas numeric, material text,\n" +
+"  quantidade_gramas numeric, valor_final numeric,\n" +
+"  status text default 'A orçar',\n" +
+"  created_at timestamptz default now()\n" +
+");\n" +
+"alter table public.budgets enable row level security;\n" +
+"create policy anon_all on public.budgets for all using (true) with check (true);\n\n" +
+"create table if not exists public.app_settings (\n" +
+"  key text primary key, value text\n" +
+");\n" +
+"alter table public.app_settings enable row level security;\n" +
+"create policy anon_all on public.app_settings for all using (true) with check (true);";
+    $("sqlBox").textContent = SQL_TEXT;
+    $("copySqlBtn").addEventListener("click", function(){
+      if (navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(SQL_TEXT).then(function(){ toast("SQL copiado"); }, function(){ toast("Não deu para copiar — seleciona o texto manualmente"); });
+      } else { toast("Seleciona o texto do SQL e copia manualmente"); }
+    });
+    function renderSettings(){
+      $("setHours").value = String(state.hoursPerDay).replace(".", ",");
+      $("passNote").textContent = state.settingsOK
+        ? "A senha e a capacidade ficam salvas no banco e valem nos dois celulares."
+        : "A tabela app_settings ainda não existe no Supabase: por enquanto a senha nova e a capacidade valem só neste aparelho, nesta sessão. Roda o SQL abaixo no Supabase para valer para os dois.";
+    }
+    $("saveHoursBtn").addEventListener("click", function(){
+      var h = num($("setHours").value);
+      if (!h || h <= 0 || h > 24){ toast("Coloca um valor entre 0 e 24 horas por dia"); return; }
+      state.hoursPerDay = h;
+      saveSetting("hours_per_day", h).then(function(ok){
+        renderAll(); toast(ok ? "Capacidade salva" : "Capacidade salva neste aparelho");
+      });
+    });
+    $("savePassBtn").addEventListener("click", function(){
+      var p = $("setPass").value;
+      if (!p || p.length < 4){ toast("A senha precisa de pelo menos 4 caracteres"); return; }
+      state.password = p; $("setPass").value = "";
+      saveSetting("password", p).then(function(ok){
+        renderSettings();
+        toast(ok ? "Senha nova salva — vale para os dois" : "Senha salva neste aparelho (cria a tabela app_settings p/ valer nos dois)");
+      });
+    });
+
+    /* ============ render geral ============ */
+    function renderAll(){
+      renderDashboard(); renderOrders(); renderSales(); renderPurchases();
+      renderFilament(); renderBudgets(); renderSettings();
+    }
+    </script>
+  </body>
+</html>
